@@ -1593,6 +1593,9 @@ html.sheeton .panel{overflow:hidden}
 .zbody{margin:0;padding:0;border:0}       
 
 .lodgebox .row{padding-block:7px; padding-inline:0}             
+
+.lodge-sheet > .nlodge .row{margin-inline:calc(-1 * var(--lodge-inset)); width:calc(100% + 2 * var(--lodge-inset)); padding-inline:calc(var(--lodge-inset) + 1px)}
+.lodge-sheet > .nlodge .zbody .row{padding-inline:var(--lodge-inset)}   
 .lodgebox .row .t{font-size:14px}
 
 .lodgebox p.zhead.plain{color:var(--ink3)}
@@ -2293,6 +2296,9 @@ const CAMP_LEGAL_TXT = {no:"尚未合法登記", unknown:"登記查無"};
 const CAMP_LEGAL_WHY = {
   no:"尚未合法登記：觀光署的露營場資料把這裡列為違反相關法規，不在合法名單上（2026 年 12 月查核）。",
   unknown:"登記查無：在觀光署的合法露營場名單上找不到這處營地（2026 年 12 月查核），訂位前可先問營地。"};
+
+const effortTxt = p => p.theme==="lodging" ? "" : (EFFORT[p.diff]||p.diff);
+const effortTag = p => effortTxt(p) ? `<span class="tag ${HARD.has(p.diff)?"hard":""}">${effortTxt(p)}</span>` : "";
 const isCamp = p => p.theme==="lodging" && !!p.sleep && !(p.sleep.length===1 && p.sleep[0]==="房間");
 const sleepTxt = p => p.sleep.length ? p.sleep.join("、") : "查不到，先問營地";
 const zonesOf = b => (b && b.zones) || [];
@@ -3211,7 +3217,7 @@ function driveBit(p){
 }
 function tipHTML(p){
   return `<b>${esc(p.name)}</b>` +
-    `<i>${esc(p.town)}　${EFFORT[p.diff]||p.diff}　` +
+    `<i>${esc(p.town)}　${effortTxt(p)?effortTxt(p)+"　":""}` +
     (p.drive_min == null
       ? `<span class="mi" title="車程">${CAR_SVG}${GAP_DRIVE}</span>　`
       : `<span class="mi" title="車程（實算 ${rawT(p.drive_min)}）">${CAR_SVG}${est(p.drive_min)}</span>　`) +
@@ -4291,7 +4297,7 @@ function rowFor(p, extra, rel, key, selMode){
 
     `${ico(p.theme,(TH[p.theme]||{}).color)}` +
     `<span>${esc(p.name)}</span>` +
-    `<span class="tag ${HARD.has(p.diff)?"hard":""}">${EFFORT[p.diff]||p.diff}</span>` +
+    effortTag(p) +
     placeStatusBadge(p) +
     (p.camp_legal?`<span class="lgl" title="${esc(CAMP_LEGAL_WHY[p.camp_legal])}">${CAMP_LEGAL_TXT[p.camp_legal]}</span>`:"") +
     (off?`<span class="off">不在篩選內</span>`:"") + `</div>` +
@@ -4369,7 +4375,7 @@ function renderDetail(p, inline, noNear){
           `離基地 <span title="單程，實算 ${rawT(p.drive_min)}">${est(p.drive_min)}</span>`) + `</dd>` +
       (p.theme==="lodging" && p.sleep ? `<dt>睡法</dt><dd>${esc(sleepTxt(p))}</dd>`
         : `<dt>停留</dt><dd>${esc(p.time||"—")}</dd>`) +
-      `<dt>整趟</dt><dd><span title="原值 ${rawHT(p.total_h)}">${estH(p.total_h)}</span>　${EFFORT[p.diff]||p.diff}` +
+      `<dt>整趟</dt><dd><span title="原值 ${rawHT(p.total_h)}">${estH(p.total_h)}</span>${effortTxt(p)?"　"+effortTxt(p):""}` +
         `<span class="hint2">${p.drive_min == null ? "只算停留——這個點的車程不列" : "停留＋從基地往返"}</span></dd>` +
     `</dl>` +
 
@@ -4767,7 +4773,7 @@ function tripStopRow(p, key){
   const body=document.createElement("div"); body.className="tb";
   body.innerHTML =
     `<div class="t">${ico(p.theme,(TH[p.theme]||{}).color)}<span>${esc(p.name)}</span>` +
-    `<span class="tag ${HARD.has(p.diff)?"hard":""}">${EFFORT[p.diff]||p.diff}</span>` +
+    effortTag(p) +
     placeStatusBadge(p) + `</div>` +
 
     `<div class="m">${esc(p.town)}　` +
@@ -4785,7 +4791,7 @@ function campRow(p, key){
   const lane2=stopToLane2();
   const r=rowFor(p, null, null, key, lane2);
   delete r.dataset.id; r.dataset.cid=p.id;
-  r.querySelector(".tag").remove();
+  r.querySelector(".t .ic").remove();
   r.querySelector(".m").textContent=`${p.sleep.length?p.sleep.join("、"):"睡法先問"}　${petTxt(p)}`;
   return (!lane2 && inlineOpen(key)) ? placeCard(r, renderDetail(p, true, true)) : r;
 }
